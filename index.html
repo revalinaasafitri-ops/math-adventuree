@@ -11,7 +11,7 @@ body {
   font-family: Arial, sans-serif;
   background: linear-gradient(135deg, #dff4ff, #f5e5ff);
   text-align: center;
-  padding: 20px;
+  padding: 25px;
   color: #333;
   overflow-x: hidden;
 }
@@ -27,10 +27,6 @@ body {
 
 h1 {
   color: #6c63ff;
-}
-
-h2 {
-  color: #ff8c42;
 }
 
 p {
@@ -50,7 +46,6 @@ button {
 
 button:hover {
   background: #5148d8;
-  transform: scale(1.05);
 }
 
 .number {
@@ -70,23 +65,16 @@ button:hover {
   background: #ff91a5;
 }
 
-.answers button:disabled {
-  opacity: 0.7;
-  cursor: default;
-}
-
 #result {
   font-size: 22px;
   font-weight: bold;
   margin: 20px;
-  min-height: 30px;
 }
 
 #score {
   font-size: 22px;
   color: #6c63ff;
   font-weight: bold;
-  margin: 15px;
 }
 
 /* Confetti */
@@ -111,7 +99,6 @@ button:hover {
   }
 }
 
-/* Tampilan HP */
 @media (max-width: 600px) {
   body {
     padding: 10px;
@@ -121,17 +108,12 @@ button:hover {
     padding: 15px;
   }
 
-  h1 {
-    font-size: 26px;
-  }
-
   .number {
     font-size: 65px;
   }
 
   button {
     font-size: 16px;
-    padding: 10px 15px;
   }
 }
 </style>
@@ -141,39 +123,30 @@ button:hover {
 
 <div class="container">
 
-  <h1>🎉 Math Adventure 🎉</h1>
+<h1>🎉 Math Adventure 🎉</h1>
+<p>Yuk, belajar mengenal angka bersama!</p>
 
-  <p>Yuk, belajar mengenal angka bersama!</p>
+<h2>📚 Belajar Angka</h2>
 
-  <h2>📚 Belajar Angka</h2>
+<div class="number" id="number">1</div>
 
-  <div class="number" id="number">1</div>
+<button onclick="speakNumber()">🔊 Dengarkan Angka</button>
+<button onclick="nextNumber()">➡️ Angka Berikutnya</button>
 
-  <button onclick="speakNumber()">
-    🔊 Dengarkan Angka
-  </button>
+<hr>
 
-  <button onclick="nextNumber()">
-    ➡️ Angka Berikutnya
-  </button>
+<h2>🧠 Kuis Angka</h2>
 
-  <hr>
+<p id="question">Angka berapakah ini?</p>
 
-  <h2>🧠 Kuis Angka</h2>
+<div class="number" id="quizNumber">3</div>
 
-  <p id="question">Angka berapakah ini?</p>
+<div class="answers" id="answers"></div>
 
-  <div class="number" id="quizNumber">3</div>
+<div id="result"></div>
+<div id="score">Skor: 0</div>
 
-  <div class="answers" id="answers"></div>
-
-  <div id="result"></div>
-
-  <div id="score">Skor: 0</div>
-
-  <button onclick="newQuiz()">
-    🎮 Kuis Berikutnya
-  </button>
+<button onclick="newQuiz()">🎮 Kuis Berikutnya</button>
 
 </div>
 
@@ -183,14 +156,20 @@ let score = 0;
 let quizAnswer = 3;
 let answered = false;
 
+// Nama angka bahasa Indonesia
 const numberNames = [
   "nol", "satu", "dua", "tiga", "empat",
   "lima", "enam", "tujuh", "delapan",
   "sembilan", "sepuluh"
 ];
 
-// Membacakan angka
+// Suara angka
 function speakNumber() {
+  if (!("speechSynthesis" in window)) {
+    alert("Browser tidak mendukung suara.");
+    return;
+  }
+
   speechSynthesis.cancel();
 
   const speech = new SpeechSynthesisUtterance(
@@ -217,24 +196,18 @@ function nextNumber() {
   speakNumber();
 }
 
-// Confetti saat jawaban benar
+// Confetti saat benar
 function confetti() {
   const colors = [
-    "#ff4d6d",
-    "#ffd60a",
-    "#4cc9f0",
-    "#80ed99",
-    "#c77dff",
-    "#ff8c42"
+    "#ff4d6d", "#ffd60a", "#4cc9f0",
+    "#80ed99", "#c77dff", "#ff8c42"
   ];
 
   for (let i = 0; i < 100; i++) {
     const piece = document.createElement("div");
 
     piece.className = "confetti";
-
     piece.style.left = Math.random() * 100 + "vw";
-
     piece.style.backgroundColor =
       colors[Math.floor(Math.random() * colors.length)];
 
@@ -243,99 +216,75 @@ function confetti() {
 
     document.body.appendChild(piece);
 
-    setTimeout(function() {
-      piece.remove();
-    }, 4000);
+    setTimeout(() => piece.remove(), 4000);
   }
 }
 
-// Efek suara sorak dan tepuk tangan sederhana
+// Efek sorak / tepuk tangan
 function playCheer() {
   try {
-    const audioContext = new (
-      window.AudioContext ||
-      window.webkitAudioContext
-    )();
+    const audio = new AudioContext();
+    audio.resume();
 
-    audioContext.resume();
-
-    // Suara tepuk tangan buatan
-    for (let i = 0; i < 12; i++) {
-      const bufferSize =
-        audioContext.sampleRate * 0.12;
-
-      const buffer = audioContext.createBuffer(
-        1,
-        bufferSize,
-        audioContext.sampleRate
+    // Suara tepuk tangan sintetis
+    for (let i = 0; i < 14; i++) {
+      const size = audio.sampleRate * 0.12;
+      const buffer = audio.createBuffer(
+        1, size, audio.sampleRate
       );
 
       const data = buffer.getChannelData(0);
 
-      for (let j = 0; j < bufferSize; j++) {
-        data[j] =
-          (Math.random() * 2 - 1) *
-          Math.pow(1 - j / bufferSize, 4);
+      for (let j = 0; j < size; j++) {
+        data[j] = (Math.random() * 2 - 1) *
+          Math.pow(1 - j / size, 4);
       }
 
-      const source =
-        audioContext.createBufferSource();
-
-      const gain = audioContext.createGain();
+      const source = audio.createBufferSource();
+      const gain = audio.createGain();
 
       source.buffer = buffer;
-      gain.gain.value = 0.6;
+      gain.gain.value = 0.5;
 
       source.connect(gain);
-      gain.connect(audioContext.destination);
+      gain.connect(audio.destination);
 
-      source.start(
-        audioContext.currentTime +
-        Math.random() * 1.5
-      );
+      source.start(audio.currentTime + i * 0.12);
     }
 
     // Nada kemenangan
-    const notes = [523, 659, 784];
+    const notes = [523, 659, 784, 1046];
 
-    notes.forEach(function(freq, i) {
-      const oscillator =
-        audioContext.createOscillator();
+    notes.forEach((freq, i) => {
+      const oscillator = audio.createOscillator();
+      const gain = audio.createGain();
 
-      const gain =
-        audioContext.createGain();
-
-      oscillator.type = "sine";
       oscillator.frequency.value = freq;
+      oscillator.type = "sine";
 
       gain.gain.setValueAtTime(
-        0.15,
-        audioContext.currentTime + i * 0.15
+        0.15, audio.currentTime + i * 0.15
       );
 
       gain.gain.exponentialRampToValueAtTime(
-        0.01,
-        audioContext.currentTime + i * 0.15 + 0.3
+        0.01, audio.currentTime + i * 0.15 + 0.3
       );
 
       oscillator.connect(gain);
-      gain.connect(audioContext.destination);
+      gain.connect(audio.destination);
 
-      oscillator.start(
-        audioContext.currentTime + i * 0.15
-      );
+      oscillator.start(audio.currentTime + i * 0.15);
+      oscillator.stop(audio.currentTime + i * 0.15 + 0.3);
+    });
 
-      oscillator.stop(
-        audioContext.currentTime + i * 0.15 + 0.3
-      );
-    }
+    setTimeout(() => audio.close(), 3000);
 
-  } catch (error) {
-    console.log("Efek suara tidak tersedia.");
+  } catch (e) {
+    console.log("Suara tidak dapat dimainkan.");
   }
 }
 
-// Suara pujian
+// Pujian dengan suara
 function speakPraise() {
   speechSynthesis.cancel();
 
@@ -350,69 +299,47 @@ function speakPraise() {
   speechSynthesis.speak(speech);
 }
 
-// Membuat kuis baru
+// Membuat kuis
 function newQuiz() {
   answered = false;
 
-  quizAnswer =
-    Math.floor(Math.random() * 10) + 1;
+  quizAnswer = Math.floor(Math.random() * 10) + 1;
 
   document.getElementById("quizNumber").textContent =
     quizAnswer;
 
   document.getElementById("result").textContent = "";
 
-  document.getElementById("question").textContent =
-    "Angka berapakah ini?";
-
-  const answers =
-    document.getElementById("answers");
-
+  const answers = document.getElementById("answers");
   answers.innerHTML = "";
 
   let choices = [quizAnswer];
 
   while (choices.length < 4) {
-    const randomNumber =
-      Math.floor(Math.random() * 10) + 1;
+    let random = Math.floor(Math.random() * 10) + 1;
 
-    if (!choices.includes(randomNumber)) {
-      choices.push(randomNumber);
+    if (!choices.includes(random)) {
+      choices.push(random);
     }
   }
 
-  choices.sort(function() {
-    return Math.random() - 0.5;
-  });
+  choices.sort(() => Math.random() - 0.5);
 
-  choices.forEach(function(number) {
+  choices.forEach(number => {
     const button = document.createElement("button");
 
     button.textContent = number;
-
-    button.onclick = function() {
-      checkAnswer(number);
-    };
+    button.onclick = () => checkAnswer(number);
 
     answers.appendChild(button);
   });
 }
 
-// Memeriksa jawaban
+// Periksa jawaban
 function checkAnswer(number) {
-  if (answered) {
-    return;
-  }
+  if (answered) return;
 
   answered = true;
-
-  // Mencegah jawaban ditekan berulang kali
-  const buttons =
-    document.querySelectorAll(".answers button");
-
-  buttons.forEach(function(button) {
-    button.disabled = true;
-  });
 
   if (number === quizAnswer) {
     score++;
@@ -433,17 +360,18 @@ function checkAnswer(number) {
     );
 
     speech.lang = "id-ID";
-    speech.rate = 0.9;
-
     speechSynthesis.cancel();
     speechSynthesis.speak(speech);
   }
 
   document.getElementById("score").textContent =
     "Skor: " + score;
+
+  // Kuis berikutnya otomatis setelah 3 detik
+  setTimeout(newQuiz, 3000);
 }
 
-// Memulai kuis pertama
+// Kuis pertama
 newQuiz();
 
 </script>
