@@ -11,7 +11,7 @@ body {
   font-family: Arial, sans-serif;
   background: linear-gradient(135deg, #dff4ff, #f5e5ff);
   text-align: center;
-  padding: 25px;
+  padding: 20px;
   color: #333;
   overflow-x: hidden;
 }
@@ -27,6 +27,10 @@ body {
 
 h1 {
   color: #6c63ff;
+}
+
+h2 {
+  color: #ff8c42;
 }
 
 p {
@@ -46,6 +50,11 @@ button {
 
 button:hover {
   background: #5148d8;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: default;
 }
 
 .number {
@@ -69,6 +78,7 @@ button:hover {
   font-size: 22px;
   font-weight: bold;
   margin: 20px;
+  min-height: 30px;
 }
 
 #score {
@@ -93,12 +103,14 @@ button:hover {
     transform: translateY(0) rotate(0deg);
     opacity: 1;
   }
+
   100% {
     transform: translateY(110vh) rotate(720deg);
     opacity: 0;
   }
 }
 
+/* Tampilan HP */
 @media (max-width: 600px) {
   body {
     padding: 10px;
@@ -114,6 +126,7 @@ button:hover {
 
   button {
     font-size: 16px;
+    padding: 10px 15px;
   }
 }
 </style>
@@ -130,8 +143,17 @@ button:hover {
 
 <div class="number" id="number">1</div>
 
-<button onclick="speakNumber()">🔊 Dengarkan Angka</button>
-<button onclick="nextNumber()">➡️ Angka Berikutnya</button>
+<button onclick="previousNumber()">
+⬅️ Angka Sebelumnya
+</button>
+
+<button onclick="speakNumber()">
+🔊 Dengarkan Angka
+</button>
+
+<button onclick="nextNumber()">
+➡️ Angka Berikutnya
+</button>
 
 <hr>
 
@@ -144,9 +166,12 @@ button:hover {
 <div class="answers" id="answers"></div>
 
 <div id="result"></div>
+
 <div id="score">Skor: 0</div>
 
-<button onclick="newQuiz()">🎮 Kuis Berikutnya</button>
+<button onclick="newQuiz()">
+🎮 Kuis Berikutnya
+</button>
 
 </div>
 
@@ -155,6 +180,7 @@ let currentNumber = 1;
 let score = 0;
 let quizAnswer = 3;
 let answered = false;
+let quizTimer;
 
 // Nama angka bahasa Indonesia
 const numberNames = [
@@ -163,13 +189,8 @@ const numberNames = [
   "sembilan", "sepuluh"
 ];
 
-// Suara angka
+// Membacakan angka
 function speakNumber() {
-  if (!("speechSynthesis" in window)) {
-    alert("Browser tidak mendukung suara.");
-    return;
-  }
-
   speechSynthesis.cancel();
 
   const speech = new SpeechSynthesisUtterance(
@@ -180,6 +201,20 @@ function speakNumber() {
   speech.rate = 0.8;
 
   speechSynthesis.speak(speech);
+}
+
+// Angka sebelumnya
+function previousNumber() {
+  currentNumber--;
+
+  if (currentNumber < 1) {
+    currentNumber = 10;
+  }
+
+  document.getElementById("number").textContent =
+    currentNumber;
+
+  speakNumber();
 }
 
 // Angka berikutnya
@@ -196,18 +231,25 @@ function nextNumber() {
   speakNumber();
 }
 
-// Confetti saat benar
+// Confetti
 function confetti() {
   const colors = [
-    "#ff4d6d", "#ffd60a", "#4cc9f0",
-    "#80ed99", "#c77dff", "#ff8c42"
+    "#ff4d6d",
+    "#ffd60a",
+    "#4cc9f0",
+    "#80ed99",
+    "#c77dff",
+    "#ff8c42"
   ];
 
   for (let i = 0; i < 100; i++) {
     const piece = document.createElement("div");
 
     piece.className = "confetti";
-    piece.style.left = Math.random() * 100 + "vw";
+
+    piece.style.left =
+      Math.random() * 100 + "vw";
+
     piece.style.backgroundColor =
       colors[Math.floor(Math.random() * colors.length)];
 
@@ -216,27 +258,37 @@ function confetti() {
 
     document.body.appendChild(piece);
 
-    setTimeout(() => piece.remove(), 4000);
+    setTimeout(() => {
+      piece.remove();
+    }, 4000);
   }
 }
 
-// Efek sorak / tepuk tangan
+// Efek tepuk tangan dan sorak sintetis
 function playCheer() {
   try {
-    const audio = new AudioContext();
+    const audio = new (
+      window.AudioContext ||
+      window.webkitAudioContext
+    )();
+
     audio.resume();
 
-    // Suara tepuk tangan sintetis
+    // Suara tepuk tangan
     for (let i = 0; i < 14; i++) {
       const size = audio.sampleRate * 0.12;
+
       const buffer = audio.createBuffer(
-        1, size, audio.sampleRate
+        1,
+        size,
+        audio.sampleRate
       );
 
       const data = buffer.getChannelData(0);
 
       for (let j = 0; j < size; j++) {
-        data[j] = (Math.random() * 2 - 1) *
+        data[j] =
+          (Math.random() * 2 - 1) *
           Math.pow(1 - j / size, 4);
       }
 
@@ -249,7 +301,9 @@ function playCheer() {
       source.connect(gain);
       gain.connect(audio.destination);
 
-      source.start(audio.currentTime + i * 0.12);
+      source.start(
+        audio.currentTime + i * 0.12
+      );
     }
 
     // Nada kemenangan
@@ -263,28 +317,37 @@ function playCheer() {
       oscillator.type = "sine";
 
       gain.gain.setValueAtTime(
-        0.15, audio.currentTime + i * 0.15
+        0.15,
+        audio.currentTime + i * 0.15
       );
 
       gain.gain.exponentialRampToValueAtTime(
-        0.01, audio.currentTime + i * 0.15 + 0.3
+        0.01,
+        audio.currentTime + i * 0.15 + 0.3
       );
 
       oscillator.connect(gain);
       gain.connect(audio.destination);
 
-      oscillator.start(audio.currentTime + i * 0.15);
-      oscillator.stop(audio.currentTime + i * 0.15 + 0.3);
+      oscillator.start(
+        audio.currentTime + i * 0.15
+      );
+
+      oscillator.stop(
+        audio.currentTime + i * 0.15 + 0.3
+      );
     });
 
-    setTimeout(() => audio.close(), 3000);
+    setTimeout(() => {
+      audio.close();
+    }, 3000);
 
-  } catch (e) {
-    console.log("Suara tidak dapat dimainkan.");
+  } catch (error) {
+    console.log("Efek suara tidak tersedia.");
   }
 }
 
-// Pujian dengan suara
+// Suara pujian
 function speakPraise() {
   speechSynthesis.cancel();
 
@@ -299,27 +362,36 @@ function speakPraise() {
   speechSynthesis.speak(speech);
 }
 
-// Membuat kuis
+// Membuat kuis baru
 function newQuiz() {
+  clearTimeout(quizTimer);
+
   answered = false;
 
-  quizAnswer = Math.floor(Math.random() * 10) + 1;
+  quizAnswer =
+    Math.floor(Math.random() * 10) + 1;
 
   document.getElementById("quizNumber").textContent =
     quizAnswer;
 
+  document.getElementById("question").textContent =
+    "Angka berapakah ini?";
+
   document.getElementById("result").textContent = "";
 
-  const answers = document.getElementById("answers");
+  const answers =
+    document.getElementById("answers");
+
   answers.innerHTML = "";
 
   let choices = [quizAnswer];
 
   while (choices.length < 4) {
-    let random = Math.floor(Math.random() * 10) + 1;
+    const randomNumber =
+      Math.floor(Math.random() * 10) + 1;
 
-    if (!choices.includes(random)) {
-      choices.push(random);
+    if (!choices.includes(randomNumber)) {
+      choices.push(randomNumber);
     }
   }
 
@@ -329,20 +401,36 @@ function newQuiz() {
     const button = document.createElement("button");
 
     button.textContent = number;
-    button.onclick = () => checkAnswer(number);
+
+    button.onclick = function() {
+      checkAnswer(number);
+    };
 
     answers.appendChild(button);
   });
 }
 
-// Periksa jawaban
+// Memeriksa jawaban
 function checkAnswer(number) {
-  if (answered) return;
+  if (answered) {
+    return;
+  }
 
   answered = true;
 
+  const buttons =
+    document.querySelectorAll(".answers button");
+
+  buttons.forEach(button => {
+    button.disabled = true;
+  });
+
   if (number === quizAnswer) {
     score++;
+
+    // Pertanyaan dan angka kuis tetap ditampilkan
+    document.getElementById("question").textContent =
+      "Angka berapakah ini?";
 
     document.getElementById("result").textContent =
       "🎉 YEAY! HEBAT! JAWABAN BENAR! 🎉";
@@ -353,13 +441,17 @@ function checkAnswer(number) {
 
   } else {
     document.getElementById("result").textContent =
-      "😊 Belum tepat. Semangat ya!";
+      "😊 Belum tepat! Jawabannya adalah " +
+      quizAnswer + ". Semangat ya!";
 
     const speech = new SpeechSynthesisUtterance(
-      "Belum tepat. Semangat ya!"
+      "Belum tepat. Jawabannya adalah " +
+      numberNames[quizAnswer] + ". Semangat ya!"
     );
 
     speech.lang = "id-ID";
+    speech.rate = 0.9;
+
     speechSynthesis.cancel();
     speechSynthesis.speak(speech);
   }
@@ -367,8 +459,10 @@ function checkAnswer(number) {
   document.getElementById("score").textContent =
     "Skor: " + score;
 
-  // Kuis berikutnya otomatis setelah 3 detik
-  setTimeout(newQuiz, 3000);
+  // Tetap tampilkan angka dan hasil selama 3 detik
+  quizTimer = setTimeout(function() {
+    newQuiz();
+  }, 3000);
 }
 
 // Kuis pertama
