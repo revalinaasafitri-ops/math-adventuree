@@ -1,10 +1,11 @@
-
+```html
 <!DOCTYPE html>
 <html lang="id">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Math Adventure</title>
+
 <style>
 body {
   font-family: Arial, sans-serif;
@@ -12,133 +13,138 @@ body {
   text-align: center;
   padding: 25px;
   color: #333;
+  overflow-x: hidden;
 }
+
 .container {
+  max-width: 600px;
+  margin: auto;
   background: white;
-  max-width: 550px;
-  margin: 30px auto;
-  padding: 30px;
-  border-radius: 22px;
-  box-shadow: 0 5px 20px #0002;
+  padding: 25px;
+  border-radius: 25px;
+  box-shadow: 0 5px 15px rgba(0,0,0,0.1);
 }
-h1 { color: #7454c8; }
-.number {
-  font-size: 90px;
-  color: #7454c8;
-  margin: 20px;
-  font-weight: bold;
+
+h1 {
+  color: #6c63ff;
 }
+
+p {
+  font-size: 20px;
+}
+
 button {
+  background: #6c63ff;
+  color: white;
   border: none;
+  padding: 12px 20px;
+  margin: 8px;
   border-radius: 12px;
-  padding: 14px 22px;
-  margin: 7px;
   font-size: 18px;
   cursor: pointer;
-  background: #8065d8;
-  color: white;
 }
-button:hover { background: #6246b5; }
+
+button:hover {
+  background: #5148d8;
+}
+
+.number {
+  font-size: 80px;
+  color: #ff8c42;
+  font-weight: bold;
+  margin: 20px;
+}
+
 .answers button {
-  min-width: 75px;
-  background: #54b9d5;
-  font-size: 24px;
+  background: #ffb6c1;
+  color: #333;
+  min-width: 70px;
 }
-#message { font-size: 20px; font-weight: bold; }
+
+.answers button:hover {
+  background: #ff91a5;
+}
+
+#result {
+  font-size: 22px;
+  font-weight: bold;
+  margin: 20px;
+}
+
+#score {
+  font-size: 22px;
+  color: #6c63ff;
+  font-weight: bold;
+}
+
+/* Confetti saat jawaban benar */
+.confetti {
+  position: fixed;
+  top: -20px;
+  width: 12px;
+  height: 18px;
+  z-index: 9999;
+  pointer-events: none;
+  animation: jatuh 3s linear forwards;
+}
+
+@keyframes jatuh {
+  0% {
+    transform: translateY(-20px) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(110vh) rotate(720deg);
+    opacity: 0;
+  }
+}
 </style>
 </head>
+
 <body>
+
 <div class="container">
-  <h1>🌟 Math Adventure 🌟</h1>
-  <p>Selamat datang di petualangan angka!</p>
-  <h2>Ayo Kenali Angka 1–10</h2>
+  <h1>🎉 Math Adventure 🎉</h1>
+  <p>Yuk, belajar mengenal angka bersama!</p>
 
   <div class="number" id="number">1</div>
 
   <button onclick="speakNumber()">🔊 Dengarkan Angka</button>
+  <button onclick="nextNumber()">➡️ Angka Berikutnya</button>
 
   <hr>
-  <h2>🎮 Kuis Angka</h2>
-  <p>Angka berapa yang sedang disebutkan?</p>
-  <button onclick="speakQuestion()">🔊 Dengarkan Pertanyaan</button>
+
+  <h2>🧠 Kuis Angka</h2>
+  <p id="question">Angka berapakah ini?</p>
+  <div class="number" id="quizNumber">3</div>
 
   <div class="answers" id="answers"></div>
-  <p id="message">Pilih jawaban yang benar!</p>
-  <p>⭐ Skor: <span id="score">0</span></p>
-  <button onclick="newQuestion()">Soal Berikutnya ➜</button>
+
+  <div id="result"></div>
+  <div id="score">Skor: 0</div>
+
+  <button onclick="newQuiz()">🎮 Mulai Kuis Baru</button>
 </div>
 
 <script>
-let current = 1;
-let answer = 1;
+let currentNumber = 1;
 let score = 0;
+let quizAnswer = 3;
+let answered = false;
 
-const words = [
-  "", "satu", "dua", "tiga", "empat",
-  "lima", "enam", "tujuh", "delapan",
-  "sembilan", "sepuluh"
+const numberNames = [
+  "nol", "satu", "dua", "tiga", "empat",
+  "lima", "enam", "tujuh", "delapan", "sembilan", "sepuluh"
 ];
 
-function speak(text) {
-  if (!("speechSynthesis" in window)) {
-    alert("Browser belum mendukung suara.");
-    return;
-  }
-  speechSynthesis.cancel();
-  const voice = new SpeechSynthesisUtterance(text);
-  voice.lang = "id-ID";
-  voice.rate = 0.85;
-  speechSynthesis.speak(voice);
-}
-
+// Membacakan angka
 function speakNumber() {
-  speak(words[current]);
+  const speech = new SpeechSynthesisUtterance(numberNames[currentNumber]);
+  speech.lang = "id-ID";
+  speech.rate = 0.8;
+  speechSynthesis.speak(speech);
 }
 
-function speakQuestion() {
-  speak("Manakah angka " + words[answer] + "?");
-}
-
-function newQuestion() {
-  answer = Math.floor(Math.random() * 10) + 1;
-  current = answer;
-  document.getElementById("number").textContent = current;
-  document.getElementById("message").textContent =
-    "Pilih jawaban yang benar!";
-  const choices = [answer];
-
-  while (choices.length < 4) {
-    let n = Math.floor(Math.random() * 10) + 1;
-    if (!choices.includes(n)) choices.push(n);
-  }
-
-  choices.sort(() => Math.random() - 0.5);
-
-  const area = document.getElementById("answers");
-  area.innerHTML = "";
-
-  choices.forEach(n => {
-    const btn = document.createElement("button");
-    btn.textContent = n;
-    btn.onclick = () => checkAnswer(n);
-    area.appendChild(btn);
-  });
-}
-
-function checkAnswer(n) {
-  const message = document.getElementById("message");
-  if (n === answer) {
-    message.textContent = "🎉 Hebat! Jawaban kamu benar!";
-    score++;
-    document.getElementById("score").textContent = score;
-    speak("Hebat! Jawaban kamu benar!");
-  } else {
-    message.textContent = "Belum tepat. Ayo coba lagi!";
-    speak("Ayo coba lagi!");
-  }
-}
-
-newQuestion();
-</script>
-</body>
-</html>
+// Angka berikutnya
+function nextNumber() {
+  current
